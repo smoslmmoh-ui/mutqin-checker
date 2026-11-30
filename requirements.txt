@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+onnxruntime
+numpy
+faster-whisper
+quran-transcript
+levenshtein
+huggingface_hub
