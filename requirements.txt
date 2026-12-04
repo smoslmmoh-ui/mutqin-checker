@@ -7,3 +7,4 @@ faster-whisper
 quran-transcript
 levenshtein
 huggingface_hub
+pywebpush
