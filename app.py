@@ -12,7 +12,23 @@ import inference, imam                      # من مستودع النموذج
 from quran_transcript import Aya
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
+# حماية: لا يقبل الخادم طلبات الإرسال (POST) إلا من رابط متقن الرسمي (ونسخه الخاصة بالموقع نفسه).
+# لإضافة رابط آخر: ضعي في إعدادات Render متغيرًا اسمه EXTRA_ORIGINS وقيمته الروابط مفصولة بفاصلة.
+import re
+from fastapi.responses import JSONResponse
+OFFICIAL = re.compile(r'^https://([0-9a-f]{6,}--)?lustrous-palmier-855496\.netlify\.app$')
+EXTRA = [o.strip().rstrip('/') for o in os.environ.get('EXTRA_ORIGINS', '').split(',') if o.strip()]
+
+def origin_ok(o):
+    return bool(o) and (bool(OFFICIAL.match(o)) or o.rstrip('/') in EXTRA)
+
+@app.middleware('http')
+async def guard(request: Request, call_next):
+    if request.method == 'POST' and not origin_ok(request.headers.get('origin', '')):
+        return JSONResponse({'error': 'forbidden'}, status_code=403)
+    return await call_next(request)
+
+app.add_middleware(CORSMiddleware, allow_origin_regex=OFFICIAL.pattern, allow_origins=EXTRA, allow_methods=['*'], allow_headers=['*'])
 
 def g(r, k, d=None):
     return r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
@@ -217,7 +233,7 @@ def sync(s: Sync):
     if s.wants and not was and now - LASTPUSH.get(me, 0) > 300:
         LASTPUSH[me] = now
         push_to([i for i in list(SUBS) if i != me and not active(i, now)],
-                {'title': '🤝 ' + (s.name or 'إحدى الشريكات') + ' ترغب بالتسميع', 'body': 'اضغطي لفتح الصفحة', 'tag': 'tas'})
+                {'title': '🫂 ' + (s.name or 'إحدى الشريكات') + ' ترغب بالتسميع', 'body': 'اضغطي لفتح الصفحة', 'tag': 'tas'})
     for k in [k for k, v in PEERS.items() if now - v['ts'] > 20]:
         PEERS.pop(k, None)
     for k in list(SIG):
